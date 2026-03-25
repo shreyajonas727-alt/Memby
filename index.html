@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memby — Auth Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0A0F1F;
+      --bg-secondary: #121827;
+      --surface-primary: #1A2335;
+      --surface-secondary: #232F44;
+      --accent-primary: #3B82F6;
+      --accent-secondary: #60A5FA;
+      --accent-cyan: #22D3EE;
+      --accent-gold: #FBBF24;
+      --success: #10B981;
+      --success-bg: rgba(16,185,129,0.12);
+      --warning: #F59E0B;
+      --warning-bg: rgba(245,158,11,0.12);
+      --danger: #EF4444;
+      --text-primary: #FFFFFF;
+      --text-secondary: #E2E8F0;
+      --text-muted: #64748B;
+      --border-light: rgba(59,130,246,0.2);
+      --border-medium: rgba(59,130,246,0.3);
+      --glow-primary: 0 0 20px rgba(59,130,246,0.3);
+      --glow-success: 0 0 20px rgba(16,185,129,0.3);
+    }
+
+    html, body {
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      background: var(--bg-primary);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(59,130,246,0.12) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(34,211,238,0.08) 0%, transparent 50%),
+        linear-gradient(135deg, var(--bg-primary) 0%, #141D33 100%);
+    }
+
+    .bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .stars {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .stars::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(2px 2px at 15% 30%, rgba(255,255,255,0.8) 0%, transparent 100%),
+        radial-gradient(1px 1px at 72% 18%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(2px 2px at 45% 70%, rgba(255,255,255,0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 55%, rgba(255,255,255,0.5) 0%, transparent 100%);
+      background-repeat: repeat;
+      background-size: 300px 300px;
+      opacity: 0.5;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 40%, rgba(6,10,20,0.6) 100%);
+    }
+
+    .hud {
+      position: fixed;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .hud::before {
+      content: '';
+      position: absolute;
+      width: 32px; height: 2px;
+      background: var(--accent-primary);
+      box-shadow: var(--glow-primary);
+      border-radius: 2px;
+    }
+    .hud::after {
+      content: '';
+      position: absolute;
+      width: 2px; height: 32px;
+      background: var(--accent-primary);
+      box-shadow: var(--glow-primary);
+      border-radius: 2px;
+    }
+    .hud-tl { top: 20px; left: 20px; }
+    .hud-tr { top: 20px; right: 20px; transform: scaleX(-1); }
+    .hud-bl { bottom: 20px; left: 20px; transform: scaleY(-1); }
+    .hud-br { bottom: 20px; right: 20px; transform: scale(-1); }
+
+    .page {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 580px;
+      background: var(--surface-primary);
+      border-radius: 32px;
+      border: 1px solid var(--border-medium);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6), var(--glow-primary);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card-scan {
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), var(--accent-cyan));
+    }
+
+    .card-header {
+      padding: 28px 32px 20px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(96,165,250,0.04));
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .brand-icon {
+      width: 52px; height: 52px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(96,165,250,0.1));
+      border: 1px solid var(--accent-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-primary);
+      font-size: 26px;
+    }
+
+    .brand-name {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, var(--accent-secondary), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 1px;
+      margin-left: 68px;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 28px 32px;
+    }
+
+    .success-badge {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--success-bg);
+      border: 1px solid rgba(16,185,129,0.2);
+      border-radius: 20px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .s-icon {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: rgba(16,185,129,0.15);
+      border: 1px solid rgba(16,185,129,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 20px;
+    }
+
+    .s-text strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--success);
+      margin-bottom: 4px;
+    }
+
+    .s-text span {
+      font-size: 14px;
+      color: rgba(16,185,129,0.8);
+    }
+
+    .alert-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--warning-bg);
+      border: 1px solid rgba(245,158,11,0.2);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: var(--warning);
+      font-weight: 500;
+    }
+
+    #countdown {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      background: rgba(245,158,11,0.15);
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-left: 4px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .sbox {
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      padding: 16px 12px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .sbox:hover {
+      border-color: var(--accent-secondary);
+      transform: translateY(-2px);
+      box-shadow: var(--glow-primary);
+    }
+
+    .sval {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .sval.blue { color: var(--accent-secondary); }
+    .sval.cyan { color: var(--accent-cyan); }
+    .sval.gold { color: var(--accent-gold); }
+
+    .slabel {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::before {
+      content: '';
+      width: 4px; height: 16px;
+      background: linear-gradient(to bottom, var(--accent-primary), var(--accent-secondary));
+      border-radius: 4px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, var(--border-medium), transparent);
+    }
+
+    .code-field {
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-medium);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      margin-bottom: 20px;
+      transition: all 0.2s;
+    }
+
+    .code-field:focus-within {
+      border-color: var(--accent-secondary);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+
+    .c-pre {
+      padding: 0 18px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      background: rgba(59,130,246,0.15);
+      border-right: 1px solid var(--border-medium);
+      font-size: 22px;
+    }
+
+    #codeDisplay {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0 20px;
+      height: 64px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent-secondary);
+      letter-spacing: 2px;
+      cursor: text;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      box-shadow: 0 8px 20px rgba(59,130,246,0.3);
+    }
+
+    .btn-primary:hover { box-shadow: 0 12px 28px rgba(59,130,246,0.5); }
+
+    .btn-primary.copied {
+      background: linear-gradient(135deg, var(--success), #0d9488);
+      box-shadow: var(--glow-success);
+    }
+
+    .btn-secondary {
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-medium);
+      color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-secondary);
+      color: white;
+    }
+
+    .srv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .srv-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .srv-card:hover {
+      border-color: var(--accent-secondary);
+      transform: translateY(-2px);
+      box-shadow: var(--glow-primary);
+    }
+
+    .srv-icon {
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      background: rgba(59,130,246,0.15);
+      border: 1px solid var(--border-medium);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .srv-tag {
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 4px;
+    }
+
+    .srv-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .steps-wrap {
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 24px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .s-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .sn {
+      width: 28px; height: 28px;
+      border-radius: 10px;
+      background: rgba(59,130,246,0.15);
+      border: 1px solid var(--border-medium);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+    }
+
+    .s-row code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      background: rgba(34,211,238,0.1);
+      border: 1px solid rgba(34,211,238,0.2);
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+
+    .card-foot {
+      padding: 16px 32px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .foot-l {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .live-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .foot-r {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* No-code error state */
+    .no-code-msg {
+      display: none;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: var(--danger);
+      text-align: center;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface-primary);
+      border: 1px solid var(--border-medium);
+      border-radius: 60px;
+      padding: 14px 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5), var(--glow-primary);
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media(max-width: 600px) {
+      .card-body, .card-header { padding: 20px 20px; }
+      .btn-row, .srv-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .brand-name { font-size: 24px; }
+      #codeDisplay { font-size: 15px; letter-spacing: 1px; }
+      .brand-sub { margin-left: 0; margin-top: 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg"></div>
+  <div class="stars"></div>
+  <div class="vignette"></div>
+  <div class="hud hud-tl"></div>
+  <div class="hud hud-tr"></div>
+  <div class="hud hud-bl"></div>
+  <div class="hud hud-br"></div>
+
+  <div id="toast">✓ <span id="toast-msg">Done!</span></div>
+
+  <div class="page">
+    <div class="card">
+      <div class="card-scan"></div>
+
+      <div class="card-header">
+        <div class="brand-row">
+          <div class="brand-icon">🐦</div>
+          <div class="brand-name">MEMBY</div>
+        </div>
+        <div class="brand-sub">// Authentication Portal</div>
+      </div>
+
+      <div class="card-body">
+
+        <div class="success-badge">
+          <div class="s-icon">✓</div>
+          <div class="s-text">
+            <strong>Authorization Successful</strong>
+            <span>Your Discord account has been linked to Memby</span>
+          </div>
+        </div>
+
+        <div class="alert-bar">
+          ⏱ Token expires in <span id="countdown">10:00</span>
+        </div>
+
+        <div class="stats-row">
+          <div class="sbox">
+            <div class="sval blue" id="stat-members">—</div>
+            <div class="slabel">Members</div>
+          </div>
+          <div class="sbox">
+            <div class="sval gold">● Online</div>
+            <div class="slabel">Status</div>
+          </div>
+          <div class="sbox">
+            <div class="sval cyan">1</div>
+            <div class="slabel">Server</div>
+          </div>
+        </div>
+
+        <div class="section-label">Your Authorization Code</div>
+
+        <div class="no-code-msg" id="no-code-msg">
+          ⚠️ No code found in URL. Make sure you came here from the Discord auth link.
+        </div>
+
+        <div class="code-field">
+          <div class="c-pre">🔑</div>
+          <input type="text" id="codeDisplay" readonly spellcheck="false" placeholder="Loading your code..." />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="copyCode()" id="copyBtn">
+            📋 <span id="copyText">Copy Code</span>
+          </button>
+          <a href="https://discord.com" class="btn btn-secondary">
+            ← Return to Discord
+          </a>
+        </div>
+
+        <div class="section-label">Join Our Server</div>
+
+        <div class="srv-grid">
+          <a href="https://discord.gg/5JTNJcN4yk" target="_blank" class="srv-card">
+            <div class="srv-icon">🐦</div>
+            <div>
+              <div class="srv-tag">Main Server</div>
+              <div class="srv-name">Memby HQ</div>
+            </div>
+          </a>
+          <a href="https://discord.gg/5JTNJcN4yk" target="_blank" class="srv-card">
+            <div class="srv-icon">💬</div>
+            <div>
+              <div class="srv-tag">Community</div>
+              <div class="srv-name">discord.gg/5JTNJcN4yk</div>
+            </div>
+          </a>
+        </div>
+
+        <div class="section-label">What To Do Next</div>
+
+        <div class="steps-wrap">
+          <ol class="steps-list">
+            <li class="s-row">
+              <div class="sn">01</div>
+              <span>Copy your code above using the Copy button</span>
+            </li>
+            <li class="s-row">
+              <div class="sn">02</div>
+              <span>Go back to Discord and type <code>!auth YOUR_CODE</code></span>
+            </li>
+            <li class="s-row">
+              <div class="sn">03</div>
+              <span>Wait for the admin to run <code>!djoin SERVER_ID</code></span>
+            </li>
+            <li class="s-row">
+              <div class="sn">04</div>
+              <span>You're in! Welcome to Memby 🎉</span>
+            </li>
+          </ol>
+        </div>
+
+      </div>
+
+      <div class="card-foot">
+        <div class="foot-l">
+          <div class="live-dot"></div>
+          Secure · Encrypted
+        </div>
+        <div class="foot-r">Memby v1.0</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Countdown timer (10 minutes) ──────────────────────────
+    (function () {
+      let t = 600;
+      const el = document.getElementById('countdown');
+      if (!el) return;
+      const tick = setInterval(() => {
+        t--;
+        if (t <= 0) {
+          el.textContent = 'EXPIRED';
+          el.style.color = '#EF4444';
+          clearInterval(tick);
+          return;
+        }
+        const m = String(Math.floor(t / 60)).padStart(2, '0');
+        const s = String(t % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+      }, 1000);
+    })();
+
+    // ── Read auth code from URL ?code= param ─────────────────
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const inp = document.getElementById('codeDisplay');
+      const noCodeMsg = document.getElementById('no-code-msg');
+
+      if (code && code.trim() !== '') {
+        inp.value = code.trim();
+        inp.style.color = 'var(--accent-secondary)';
+
+        // Auto-copy after short delay
+        setTimeout(() => {
+          navigator.clipboard.writeText(code.trim()).then(() => {
+            document.getElementById('copyText').textContent = 'Auto-copied!';
+            document.getElementById('copyBtn').classList.add('copied');
+            showToast('Code auto-copied to clipboard!');
+            setTimeout(() => {
+              document.getElementById('copyText').textContent = 'Copy Code';
+              document.getElementById('copyBtn').classList.remove('copied');
+            }, 2500);
+          }).catch(() => {
+            // Clipboard blocked (e.g. mobile) — just show the code, user copies manually
+          });
+        }, 500);
+
+      } else {
+        inp.value = '';
+        inp.placeholder = 'No code found';
+        inp.style.color = 'var(--danger)';
+        if (noCodeMsg) noCodeMsg.style.display = 'block';
+      }
+    });
+
+    // ── Manual copy button ────────────────────────────────────
+    function copyCode() {
+      const code = document.getElementById('codeDisplay').value;
+      if (!code || code === 'No code found') {
+        showToast('No code to copy!');
+        return;
+      }
+      navigator.clipboard.writeText(code).then(() => {
+        document.getElementById('copyText').textContent = 'Copied!';
+        document.getElementById('copyBtn').classList.add('copied');
+        showToast('Code copied to clipboard!');
+        setTimeout(() => {
+          document.getElementById('copyText').textContent = 'Copy Code';
+          document.getElementById('copyBtn').classList.remove('copied');
+        }, 2500);
+      }).catch(() => {
+        // Fallback for browsers that block clipboard without user gesture
+        document.getElementById('codeDisplay').select();
+        document.execCommand('copy');
+        showToast('Code copied!');
+      });
+    }
+
+    // ── Toast notification ────────────────────────────────────
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
